@@ -17,11 +17,14 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "^17.5.0-beta.15",
     "typescript": "^5.9.3",
     "wrangler": "^4.175.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   }
 }
