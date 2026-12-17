@@ -6,13 +6,22 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "fixture:read": "node src/read-example.ts",
-    "fixture:verify": "node --test --test-isolation=none test/document.test.ts"
+    "fixture:verify": "node --test --test-isolation=none test/document.test.ts",
+    "search": "node src/search-cli.ts",
+    "check": "npm run typecheck && node --test --test-isolation=none \"test/*.test.ts\"",
+    "dev": "wrangler dev --ip 127.0.0.1",
+    "check:worker": "node test/check-worker.ts"
   },
   "engines": {
     "node": "24.x"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.175.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   }
 }

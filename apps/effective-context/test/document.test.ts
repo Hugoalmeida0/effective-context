@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseFixture } from '../src/model/document.ts'
+import { documents, expectedOrder } from './search-fixtures.ts'
+
+test('carrega as duas fixtures fictícias para os cenários de busca', () => {
+  assert.deepEqual(documents.map(({ id }) => id), expectedOrder)
+})
 
 const source = 'apps/effective-context/fixtures/exemplo-ficticio.md'
 const markdown = '# Exemplo fictício\n\nUm documento de teste.\n'
