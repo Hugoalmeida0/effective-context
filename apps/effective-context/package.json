@@ -1,0 +1,18 @@
+{
+  "name": "@effective-context/service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "fixture:read": "node src/read-example.ts",
+    "fixture:verify": "node --test --test-isolation=none test/document.test.ts"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}
