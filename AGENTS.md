@@ -7,4 +7,5 @@
 - Consulte o PRD em .docs/prd-001-effective-context.md antes de alterar as fronteiras do projeto.
 - A aplicação Effective Context consulta contexto com evidências de origem e revisão. No Marco 1 a aplicação lê exclusivamente as fixtures em `apps/effective-context/fixtures/`. Os documentos reais ficam no [repositório da base de conhecimento](https://github.com/Hugoalmeida0/effective-context-knowledge).
 - Siga o [roteiro de desenvolvimento](.docs/plano-de-desenvolvimento.md). Os comandos da aplicação passam a estar disponíveis à medida que as etapas forem implementadas.
-- Em `apps/effective-context`, use `npm ci` para instalar as dependências, `npm run typecheck` para verificar os tipos, `npm run fixture:read` para ler o exemplo e `npm run fixture:verify` para verificar o modelo de documentos.
+- Em `apps/effective-context`, use `npm ci` para instalar as dependências, `npm run check` para verificar os tipos e rodar os testes, `npm run fixture:read` para ler o exemplo e `npm run fixture:verify` para verificar o modelo de documentos. Use `npm run search -- "automação"` para consultar as fixtures.
+- Use `npm run dev` para iniciar o Worker MCP local e `npm run check:worker` para verificar o transporte e a paridade com a CLI.
