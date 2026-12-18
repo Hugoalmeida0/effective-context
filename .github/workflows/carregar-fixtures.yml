@@ -1,0 +1,71 @@
+name: Carga de fixtures
+
+on:
+  workflow_call:
+    inputs:
+      modo:
+        type: string
+        required: true
+      revisao:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ensaiar:
+    if: inputs.modo == 'ensaio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/effective-context
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Ensaiar publicação em PostgreSQL descartável
+        run: npm run check:publication
+
+  carregar:
+    if: >-
+      github.repository == 'Hugoalmeida0/effective-context' &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Hugoalmeida0/effective-context/.github/workflows/publicacao.yml@refs/heads/main' &&
+      ((inputs.modo == 'automatica' && github.event_name == 'push' && inputs.revisao == github.sha) ||
+       (inputs.modo == 'recuperacao' && github.event_name == 'workflow_dispatch' &&
+        github.actor == github.repository_owner && github.triggering_actor == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: validacao-fixtures
+    defaults:
+      run:
+        working-directory: publicador/apps/effective-context
+    steps:
+      - name: Fixar versão do publicador
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: publicador
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Obter histórico da main para validar o SHA de dados
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Hugoalmeida0/effective-context
+          ref: refs/heads/main
+          fetch-depth: 0
+          path: dados
+      - name: Publicar revisão de fixtures
+        env:
+          DATABASE_URL: ${{ secrets.FIXTURE_DATABASE_URL }}
+          PUBLICATION_MODE: ${{ inputs.modo }}
+          FIXTURE_SHA: ${{ inputs.revisao }}
+        run: npm run publish:fixtures

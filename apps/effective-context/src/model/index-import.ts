@@ -42,13 +42,24 @@ function inventory(directory: string, sha: string) {
 export async function prepare(db: Client, directory: string, snapshot: Snapshot) {
   const key = snapshotKey(snapshot)
   const files = inventory(directory, snapshot.commitSha)
-  await db.query('begin')
+  await db.query('begin isolation level read committed')
   try {
-    await db.query(
-      'insert into context_index.snapshot (environment, repository, commit_sha, paths) values ($1,$2,$3,$4)',
-      [...key, files.map(file => file.path)],
+    const paths = files.map(file => file.path)
+    const inserted = await db.query(
+      `insert into context_index.snapshot (environment, repository, commit_sha, paths) values ($1,$2,$3,$4)
+       on conflict do nothing returning 1`,
+      [...key, paths],
     )
-    for (const file of files) {
+    if (!inserted.rowCount) {
+      const existing = await db.query(
+        `select 1 from context_index.snapshot
+         where (environment, repository, commit_sha, paths) = ($1,$2,$3,$4)
+           and cardinality(paths) = (select count(*) from context_index.document
+             where (environment, repository, commit_sha) = ($1,$2,$3))`, [...key, paths],
+      )
+      if (!existing.rowCount) throw new Error('Inventário existente divergente ou incompleto')
+    }
+    for (const file of inserted.rowCount ? files : []) {
       const doc = parseFixture(file.read(), file.path)
       await db.query(
         `insert into context_index.document

@@ -10,7 +10,9 @@
     "search": "node src/search-cli.ts",
     "check": "npm run typecheck && node --test --test-isolation=none \"test/*.test.ts\"",
     "dev": "wrangler dev --ip 127.0.0.1",
-    "check:worker": "node test/check-worker.ts"
+    "check:worker": "node test/check-worker.ts",
+    "check:publication": "node --test --test-isolation=none test/publication.test.ts",
+    "publish:fixtures": "node src/publish-fixtures.ts"
   },
   "engines": {
     "node": "24.x"
