@@ -1,0 +1,36 @@
+name: Publicação de fixtures
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      revisao:
+        description: SHA completo de um commit da main a recuperar
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ensaiar:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/carregar-fixtures.yml
+    with:
+      modo: ensaio
+
+  publicar:
+    if: >-
+      github.repository == 'Hugoalmeida0/effective-context' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' &&
+         github.actor == github.repository_owner &&
+         github.triggering_actor == github.repository_owner))
+    uses: ./.github/workflows/carregar-fixtures.yml
+    with:
+      modo: ${{ github.event_name == 'workflow_dispatch' && 'recuperacao' || 'automatica' }}
+      revisao: ${{ github.event_name == 'push' && github.sha || inputs.revisao }}

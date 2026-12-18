@@ -1,63 +1,14 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
 import test from 'node:test'
-import EmbeddedPostgres from 'embedded-postgres'
 import type { Client } from 'pg'
 import { activate, prepare, type Snapshot } from '../src/model/index-import.ts'
 import { readPublished } from '../src/model/published.ts'
-
-const root = 'apps/effective-context/fixtures/'
-const migration = readFileSync(new URL('../supabase/migrations/20261217000100_index.sql', import.meta.url), 'utf8')
-
-async function withDatabase<T>(run: (loader: Client, reader: Client) => Promise<T>) {
-  const server = new EmbeddedPostgres({
-    databaseDir: join(tmpdir(), 'ec-' + randomUUID()),
-    port: 55438, password: randomUUID(), persistent: false,
-    initdbFlags: ['--encoding=UTF8', '--locale=C'],
-    postgresFlags: ['-h', '127.0.0.1', '-c', 'lc_messages=C'],
-    onLog: () => {},
-  })
-  await server.initialise()
-  await server.start()
-  const loader = server.getPgClient('postgres', '127.0.0.1')
-  const reader = server.getPgClient('postgres', '127.0.0.1')
-  try {
-    await loader.connect()
-    await reader.connect()
-    await loader.query(migration)
-    await loader.query('set role context_loader')
-    await reader.query('set role context_reader')
-    return await run(loader, reader)
-  } finally {
-    await Promise.all([loader.end(), reader.end()])
-    await server.stop()
-  }
-}
+import { fixtureRepository, fixtureRoot as root, withDatabase } from './index-fixtures.ts'
 
 test('índice reconstruível no Postgres', async t => {
-  const directory = mkdtempSync(join(tmpdir(), 'ec-git-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  function git(...args: string[]) {
-    return execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim()
-  }
-  git('init', '-q')
-  git('config', 'core.autocrlf', 'false')
-  function commit(files: Record<string, string>): Snapshot {
-    rmSync(join(directory, root), { recursive: true, force: true })
-    for (const [path, markdown] of Object.entries(files)) {
-      const file = join(directory, root, path)
-      mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, markdown)
-    }
-    git('add', '-A')
-    git('-c', 'user.name=Teste', '-c', 'user.email=teste@example.invalid',
-      'commit', '--no-gpg-sign', '-qm', 'Fixtures')
-    return { environment: 'teste', repository: 'exemplo/base', commitSha: git('rev-parse', 'HEAD') }
-  }
+  const { directory, commit: commitFixtures } = fixtureRepository(t)
+  const commit = (files: Record<string, string>): Snapshot =>
+    ({ environment: 'teste', repository: 'exemplo/base', commitSha: commitFixtures(files) })
   const a = commit({ 'alfa.md': '# Alfa\nVersão A', 'beta.md': '# Beta\nOutro texto' })
   async function rebuild(loader: Client, reader: Client) {
     await prepare(loader, directory, a)

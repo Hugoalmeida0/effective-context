@@ -15,8 +15,20 @@ O nome sem `.md` define o ID (letras minúsculas ASCII e números em grupos sepa
 A migração em `supabase/migrations` cria o esquema privado `context_index` e dois papéis sem login. Em um banco novo, aplique a migração com um administrador e conceda `context_loader` ao publicador e `context_reader` ao serviço de consulta. Use conexões distintas.
 
 1. Na carga Node.js, chame `prepare(client, directory, snapshot)` de `src/model/index-import.ts` com uma conexão dedicada, a raiz do checkout e `{ environment, repository, commitSha }`. O chamador fornece a identidade do repositório. O importador lista a árvore Git e lê cada blob pelo identificador. Uma falha reverte a transação. Uma árvore lida com sucesso sem Markdown na pasta confirma a exclusão total.
-2. Chame `activate(client, snapshot)` separadamente. O banco confere a quantidade de caminhos únicos gravados e muda o ponteiro do ambiente em uma transação. Para recuperar uma coleção preparada, ative sua chave novamente. A política de ordenação e reexecução do pipeline pertence à etapa 9.
+2. Chame `activate(client, snapshot)` separadamente ao exercitar a API de baixo nível. O banco confere a quantidade de caminhos únicos gravados e muda o ponteiro do ambiente em uma transação. Para o ambiente gerenciado pelo workflow, faça a ativação e a recuperação pelo publicador, que também verifica a geração.
 3. Com o papel leitor, `readPublished(client, environment)` de `src/model/published.ts` consulta a visão em uma única instrução. Antes da primeira ativação retorna `null`. Após exclusão total retorna a identidade da coleção com `documents: []`.
+
+## Publicação de fixtures no GitHub Actions
+
+O workflow **Publicação de fixtures** usa o SHA do push na `main` como revisão de dados. O código do publicador é fixado no SHA do evento e o índice lê apenas o diretório de fixtures da árvore do SHA de dados. A carga fica no workflow reutilizável **Carga de fixtures**. Em PRs, o ensaio cria um PostgreSQL descartável e exercita o mesmo comando de publicação com Git e documentos fictícios.
+
+Para habilitar a publicação persistente, aplique as migrações em ordem em um PostgreSQL de validação dedicado às fixtures. No GitHub, configure o ambiente `validacao-fixtures` para permitir implantações da `main` e cadastre nele o segredo `FIXTURE_DATABASE_URL` com a conexão do login que herda `context_loader`. A consulta usa um login separado com `context_reader`. O ponteiro e o histórico das execuções ficam nesse banco entre runs.
+
+O publicador usa `GITHUB_RUN_ID` para deduplicar tentativas do mesmo evento e `GITHUB_RUN_NUMBER` do workflow **Publicação de fixtures** para ordenar intenções. A trava transacional por ambiente protege o registro e a troca do ponteiro. A preparação é independente e reutiliza coleções completas. A publicação automática também verifica a ponta da `main` antes da reserva e da ativação. Uma nova intenção invalida as anteriores e uma falha mantém o último ponteiro ativo.
+
+Após o workflow chegar à `main`, o proprietário pode usar **Run workflow** na aba **Actions**, selecionar `main` e informar o SHA completo de um commit do histórico dessa branch em `revisao`. A recuperação registra uma nova intenção com esse SHA de dados e a versão corrente do publicador. Use **Re-run jobs** para repetir o mesmo evento. Uma falha do publicador indica o SHA de dados, o SHA do publicador e a etapa no resumo e na anotação do job. Para receber avisos na conta, acompanhe o repositório e habilite as notificações de falha. [Configuração de notificações do GitHub Actions](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications)
+
+Execute `npm run check:publication` para repetir localmente os cenários de publicação, reexecução, exclusão na busca, atraso, falha parcial e recuperação. O cenário de falha usa um gatilho do PostgreSQL de teste para interromper a gravação e verificar que o resumo omite o detalhe interno.
 
 ## Execução local
 
